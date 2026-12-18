@@ -2,9 +2,12 @@
 """Rebuild every public HTML page onto shared chrome, meta tags, and image markup."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
+import subprocess
+from datetime import datetime, timezone
 from html import escape, unescape
 from pathlib import Path
 
@@ -13,6 +16,80 @@ CONTENT = Path(__file__).resolve().parent / "content"
 MANIFEST_PATH = ROOT / "img" / "image-sizes.json"
 SITE = "https://belllaboratories.net"
 OG_IMAGE = SITE + "/img/map1.jpg"
+OG_IMAGE_WIDTH = 1920
+OG_IMAGE_HEIGHT = 1179
+ORG_ID = SITE + "/#organization"
+WEBSITE_ID = SITE + "/#website"
+
+CSS_HREF = "css/site.css"
+JS_HREF = "js/site.js"
+
+COLLECTION_PAGES = {
+    "gallery.html",
+    "educational-resources.html",
+    "research-archives.html",
+    "technical-archives.html",
+    "timeline.html",
+    "interactive-timeline.html",
+}
+ARTICLE_PAGES = {
+    "amps.html",
+    "bell-labs.html",
+    "blit.html",
+    "bob-lucky.html",
+    "ccd.html",
+    "coaxial-cable-systems.html",
+    "ess.html",
+    "history-att-longlines.html",
+    "history-bell-labs.html",
+    "l-carrier.html",
+    "longlines-facilities.html",
+    "microwave-relay.html",
+    "microwave-relay-towers.html",
+    "noc.html",
+    "optical-maser.html",
+    "photovoltaic-cell.html",
+    "plan9.html",
+    "preservation-efforts.html",
+    "repeater-stations.html",
+    "switching-systems.html",
+    "technology.html",
+    "telstar.html",
+    "transistor.html",
+    "unix.html",
+    "international-locations.html",
+}
+PROMOTE_H2 = {
+    "ccd.html",
+    "coaxial-cable-systems.html",
+    "im-beta.html",
+    "llmap-int.html",
+    "microwave-relay-towers.html",
+    "optical-maser.html",
+    "photovoltaic-cell.html",
+    "repeater-stations.html",
+    "switching-systems.html",
+    "timeline.html",
+    "transistor.html",
+    "unix.html",
+}
+GALLERY_ALTS = {
+    "20250304_145346": "Collapsed microwave horn-reflector antenna near a fenced area",
+    "20250304_145429": "Damaged microwave relay equipment on the ground",
+    "20250309_172527": "Microwave relay tower under a clear sky",
+    "dhtspll1_far": "Distant view of a microwave relay tower in a field",
+    "dhtspll2": "Microwave relay tower structure",
+    "dhtspll3": "Framework of a microwave relay tower",
+    "dhtspll4": "Microwave relay tower beside its equipment building",
+    "dhtspll_Reflector_HI": "Close-up of a KS-style horn-reflector antenna",
+    "dhtspll_TB": "Top of a microwave relay tower with antennas",
+    "dhtspll_base": "Base of a microwave relay tower",
+    "dhtspll_out": "Microwave relay tower and equipment building",
+    "dhtspll_vents1": "Ventilation louvers on a Long Lines equipment building",
+    "ll1": "AT&T Long Lines facility and tower",
+    "transistor": "Replica or exhibit related to the Bell Labs transistor",
+    "map1": "Historical AT&T Long Lines network map",
+}
 
 MANIFEST = json.loads(MANIFEST_PATH.read_text(encoding="utf-8")) if MANIFEST_PATH.exists() else {}
 
@@ -36,280 +113,321 @@ DROP_SRC = {
 
 PAGES = {
     "index.html": {
-        "title": "AT&T Long Lines & Bell Labs - Innovations in Communication",
-        "description": "A historical tribute to AT&T Long Lines and Bell Labs: microwave radio, L-carrier, electronic switching, Telstar, and the inventions of Bell Telephone Laboratories.",
+        "title": "Bell Labs inventions and AT&T Long Lines history",
+        "description": "Independent history of AT&T Long Lines and Bell Labs: microwave radio, L-carrier, ESS, Telstar, UNIX, and the transistor.",
         "subtitle": "Pioneering innovations in telecommunications",
+        "headline": "AT&T Long Lines and Bell Labs",
         "canonical": "/",
         "fragment": "index.html",
         "discord": True,
         "csp_frame": "https://discord.com",
     },
     "404.html": {
-        "title": "Page not found - AT&T Long Lines & Bell Labs",
-        "description": "That page is not on belllaboratories.net.",
+        "title": "Page not found on this history site",
+        "description": "That address is not a page on this AT&T Long Lines and Bell Labs historical site. Open the home page, gallery, or another topic from the menu.",
         "subtitle": "Page not found",
+        "headline": "Page not found",
         "canonical": "/404",
         "fragment": "404.html",
         "body_class": "page-404",
         "noindex": True,
     },
     "admin.html": {
-        "title": "Admin - AT&T Long Lines & Bell Labs",
-        "description": "Owner gallery moderation. Requires the L5_GALLERY_TOKEN secret.",
+        "title": "Gallery admin for this history site",
+        "description": "Owner gallery moderation for community photographs. Requires the L5_GALLERY_TOKEN secret. This page is not part of the public site.",
         "subtitle": "Administration",
+        "headline": "Gallery admin",
         "canonical": "/admin",
         "fragment": "admin.html",
         "noindex": True,
         "extra_js": ["js/gallery-admin.js"],
     },
     "amps.html": {
-        "title": "AMPS cellular system - Bell Labs",
-        "description": "The Advanced Mobile Phone System (AMPS) was Bell Labs' analog cellular telephone standard, first in commercial U.S. service in Chicago in 1983.",
+        "title": "AMPS: Bell Labs analog cellular telephone system",
+        "description": "AMPS was Bell Labs' analog cellular telephone system, the first U.S. commercial cellular service, opened in Chicago on 13 October 1983.",
         "subtitle": "Advanced Mobile Phone System",
+        "headline": "AMPS",
         "canonical": "/amps",
         "fragment": "amps.html",
     },
     "bell-labs.html": {
-        "title": "Bell Labs - Bell Telephone Laboratories",
-        "description": "Bell Labs, founded in 1925, was the research and development organization of the Bell System: transistor, UNIX, Telstar, ESS, information theory, and more.",
+        "title": "Bell Labs: Bell Telephone Laboratories history",
+        "description": "Bell Labs, founded in 1925, was the Bell System research lab behind the transistor, UNIX, Telstar, ESS, information theory, and the CCD.",
         "subtitle": "Bell Telephone Laboratories",
+        "headline": "Bell Labs",
         "canonical": "/bell-labs",
         "fragment": "bell-labs.html",
     },
     "blit.html": {
-        "title": "Blit terminal - Bell Labs",
-        "description": "The Blit was a programmable bitmap graphics terminal designed at Bell Labs in the early 1980s for use with UNIX research systems.",
+        "title": "Blit terminal from Bell Labs, the UNIX display",
+        "description": "The Blit was a programmable bitmap graphics terminal designed at Bell Labs in the early 1980s for UNIX research systems, later known as the Jerq.",
         "subtitle": "Bitmap terminal",
+        "headline": "Blit",
         "canonical": "/blit",
         "fragment": "blit.html",
     },
     "bob-lucky.html": {
-        "title": "Robert W. Lucky - Bell Labs",
-        "description": "Robert W. Lucky is the Bell Labs engineer known for adaptive equalization, which made high-speed data practical on telephone channels.",
+        "title": "Robert W. Lucky: Bell Labs adaptive equalization",
+        "description": "Robert W. Lucky is the Bell Labs engineer known for adaptive equalization, which made high-speed data practical on ordinary telephone channels.",
         "subtitle": "Engineer and author",
+        "headline": "Robert W. Lucky",
         "canonical": "/bob-lucky",
         "fragment": "bob-lucky.html",
     },
     "ccd.html": {
-        "title": "Charge-coupled device (CCD) - Bell Labs",
-        "description": "The charge-coupled device was invented at Bell Labs in 1969 by Willard Boyle and George E. Smith, later recognized with a Nobel Prize.",
+        "title": "Charge-coupled device (CCD) at Bell Labs, 1969",
+        "description": "The charge-coupled device was invented at Bell Labs in 1969 by Willard Boyle and George E. Smith. Their work later received a Nobel Prize in Physics.",
         "subtitle": "Digital imaging",
+        "headline": "Charge-coupled device (CCD)",
         "canonical": "/ccd",
     },
     "coaxial-cable-systems.html": {
-        "title": "Coaxial cable systems - AT&T Long Lines",
+        "title": "AT&T Long Lines coaxial cable L-carrier routes",
         "description": "AT&T Long Lines coaxial cable routes carried L-carrier analog telephone and television circuits underground across the United States.",
         "subtitle": "Underground long-distance plant",
+        "headline": "Coaxial cable systems",
         "canonical": "/coaxial-cable-systems",
     },
     "contribute.html": {
-        "title": "Contribute - AT&T Long Lines & Bell Labs",
-        "description": "How to contribute photographs, documents, or edits to this independent historical site.",
+        "title": "Contribute photographs and documents to this site",
+        "description": "How to contribute photographs of Long Lines sites, documents, or corrections to this independent historical site about Bell Labs and AT&T Long Lines.",
         "subtitle": "Help document the network",
+        "headline": "Contribute",
         "canonical": "/contribute",
         "fragment": "contribute.html",
     },
     "educational-resources.html": {
-        "title": "Educational resources - Bell Labs and Long Lines",
-        "description": "Reading paths and primary sources for Bell Labs inventions and AT&T Long Lines technology.",
+        "title": "Educational resources for Bell Labs and Long Lines",
+        "description": "Reading paths and primary sources for Bell Labs inventions and AT&T Long Lines technology, including BSTJ papers, timelines, and remaining field sites.",
         "subtitle": "For students and teachers",
+        "headline": "Educational resources",
         "canonical": "/educational-resources",
         "fragment": "educational-resources.html",
     },
     "ess.html": {
-        "title": "Electronic Switching System (ESS) - Bell Labs",
+        "title": "Electronic Switching System (ESS) at Bell Labs",
         "description": "The No. 1 ESS, first in commercial service at Succasunna, New Jersey, on 30 May 1965, brought stored-program control to Bell System switching.",
         "subtitle": "Stored-program telephone switching",
+        "headline": "Electronic Switching System (ESS)",
         "canonical": "/ess",
         "fragment": "ess.html",
     },
     "gallery.html": {
-        "title": "Gallery - AT&T Long Lines sites",
+        "title": "Gallery of AT&T Long Lines towers and stations",
         "description": "Photographs of remaining AT&T Long Lines microwave towers, horn-reflector antennas, and equipment buildings, including community submissions.",
         "subtitle": "Photographs of the plant",
+        "headline": "Gallery",
         "canonical": "/gallery",
         "gallery": True,
         "extra_js": ["js/gallery.js"],
     },
     "history-att-longlines.html": {
-        "title": "History of AT&T Long Lines",
-        "description": "How AT&T Long Lines built the United States long-distance telephone and television network.",
+        "title": "History of AT&T Long Lines, U.S. long-distance",
+        "description": "How AT&T Long Lines built the United States long-distance telephone and television network from open wire and coaxial cable to microwave and fiber.",
         "subtitle": "Long-distance history",
+        "headline": "History of AT&T Long Lines",
         "canonical": "/history-att-longlines",
     },
     "history-bell-labs.html": {
-        "title": "History of Bell Labs",
-        "description": "Bell Telephone Laboratories from its founding in 1925 through later corporate successors.",
+        "title": "Bell Telephone Laboratories history since 1925",
+        "description": "Bell Telephone Laboratories from its founding in 1925 through corporate successors, including the transistor, UNIX, Telstar, and several Nobel Prizes.",
         "subtitle": "History of the laboratory",
+        "headline": "History of Bell Labs",
         "canonical": "/history-bell-labs",
     },
     "im-beta.html": {
-        "title": "Interactive map (archived) - AT&T Long Lines",
-        "description": "Archived beta of an interactive Long Lines map. Current mapping is at long-lines.com.",
+        "title": "Interactive map (archived) of AT&T Long Lines",
+        "description": "Archived beta of an interactive Long Lines map once hosted here. Current independent mapping of microwave stations is at long-lines.com.",
         "subtitle": "Archived map experiment",
+        "headline": "Interactive map (archived)",
         "canonical": "/im-beta",
     },
     "interactive-timeline.html": {
         "title": "Interactive timeline - Bell Labs and Long Lines",
-        "description": "A clickable timeline of Bell Labs and AT&T Long Lines milestones from 1925 onward.",
+        "description": "A clickable timeline of Bell Labs and AT&T Long Lines milestones from 1925 onward, covering switching, radio, satellites, and computing.",
         "subtitle": "Click a year to read the event",
+        "headline": "Interactive Telecommunications History Timeline",
         "canonical": "/interactive-timeline",
         "extra_js": ["js/interactive-timeline.js"],
     },
     "international-locations.html": {
-        "title": "International locations - Bell Labs",
-        "description": "Notes on Bell Labs and Bell System work beyond the United States.",
+        "title": "Bell Labs locations and work outside the U.S.",
+        "description": "Notes on Bell Labs and Bell System work beyond the United States, including laboratories and projects that sat outside the domestic Long Lines plant.",
         "subtitle": "Beyond the U.S. plant",
+        "headline": "Bell Labs Around the World",
         "canonical": "/international-locations",
     },
     "l-carrier.html": {
-        "title": "L-carrier - AT&T Long Lines coaxial systems",
-        "description": "L-carrier was the Bell System analog coaxial-cable family (L1, L3, L4, L5) that carried thousands of telephone circuits underground.",
+        "title": "The L-carrier coaxial systems of AT&T Long Lines",
+        "description": "L-carrier was the Bell System analog coaxial-cable family (L1, L3, L4, L5) that carried thousands of telephone circuits underground on Long Lines routes.",
         "subtitle": "Analog coaxial carrier",
+        "headline": "L-carrier",
         "canonical": "/l-carrier",
         "fragment": "l-carrier.html",
     },
     "llmap-int.html": {
-        "title": "Network map reference - AT&T Long Lines",
-        "description": "A static reference to the historical AT&T Long Lines microwave and coaxial network, with links to independent maps.",
+        "title": "Historical map of the AT&T Long Lines network",
+        "description": "A static reference to the historical AT&T Long Lines microwave and coaxial network, with links to independent maps of remaining stations.",
         "subtitle": "Network map reference",
+        "headline": "Network map reference",
         "canonical": "/llmap-int",
     },
     "longlines-facilities.html": {
-        "title": "Long Lines facilities",
-        "description": "Buildings, towers, and stations that made up the AT&T Long Lines plant.",
+        "title": "AT&T Long Lines facilities, towers and stations",
+        "description": "Buildings, towers, and stations that made up the AT&T Long Lines plant, from microwave relays and coaxial huts to regional operating centers.",
         "subtitle": "Stations and buildings",
+        "headline": "AT&T Long Lines Facilities",
         "canonical": "/longlines-facilities",
     },
     "microwave-relay.html": {
-        "title": "Microwave radio relay - TD-2 and Long Lines",
-        "description": "AT&T Long Lines microwave radio, including the TD-2 4 GHz system and the 1951 transcontinental route.",
+        "title": "TD-2 microwave radio relay on AT&T Long Lines",
+        "description": "AT&T Long Lines microwave radio, including the TD-2 4 GHz system and the 1951 transcontinental route that carried telephone and television.",
         "subtitle": "TD-2 and the radio backbone",
+        "headline": "Microwave radio relay",
         "canonical": "/microwave-relay",
         "fragment": "microwave-relay.html",
     },
     "microwave-relay-towers.html": {
-        "title": "Microwave relay towers - AT&T Long Lines",
-        "description": "Horn-reflector antennas, tower spacing, and equipment buildings of the Long Lines microwave network.",
+        "title": "Microwave towers and horns of AT&T Long Lines",
+        "description": "Horn-reflector antennas, tower spacing, and equipment buildings of the AT&T Long Lines microwave network that once spanned the United States.",
         "subtitle": "Towers and horn-reflector antennas",
+        "headline": "Microwave relay towers",
         "canonical": "/microwave-relay-towers",
     },
     "museum-project.html": {
-        "title": "Museum project - Bell Labs and Long Lines",
-        "description": "Early planning for a museum dedicated to Bell Labs and AT&T Long Lines history.",
+        "title": "A museum project for Bell Labs and Long Lines",
+        "description": "Early planning for a museum dedicated to Bell Labs inventions and AT&T Long Lines hardware, documents, and the people who built the network.",
         "subtitle": "A place for the hardware and the story",
+        "headline": "Bell Labs Museum Project",
         "canonical": "/museum-project",
     },
     "noc.html": {
-        "title": "AT&T Network Operations Center",
-        "description": "The AT&T Network Operations Center at Bedminster, New Jersey, watched the long-distance network from 1977 onward.",
+        "title": "AT&T Network Operations Center, Bedminster NJ",
+        "description": "The AT&T Network Operations Center at Bedminster, New Jersey, watched the long-distance network from 1977 onward, including the remaining Long Lines plant.",
         "subtitle": "Watching the long-distance network",
+        "headline": "AT&T Network Operations Center",
         "canonical": "/noc",
         "fragment": "noc.html",
     },
     "optical-maser.html": {
-        "title": "Optical maser and the laser - Bell Labs",
-        "description": "Bell Labs' role in the optical maser, the proposal that led to the laser.",
+        "title": "Bell Labs and the optical maser, later the laser",
+        "description": "Bell Labs' role in the optical maser: the Townes and Schawlow proposal that led to the laser, and later work on light in communications.",
         "subtitle": "Light amplification",
+        "headline": "Optical maser and the laser",
         "canonical": "/optical-maser",
     },
     "photovoltaic-cell.html": {
-        "title": "Silicon photovoltaic cell - Bell Labs",
-        "description": "The practical silicon solar cell demonstrated at Bell Labs in 1954 by Chapin, Fuller, and Pearson.",
+        "title": "Silicon photovoltaic cell invented at Bell Labs",
+        "description": "The practical silicon solar cell demonstrated at Bell Labs in 1954 by Daryl Chapin, Calvin Fuller, and Gerald Pearson, the first useful photovoltaic cell.",
         "subtitle": "The silicon solar cell",
+        "headline": "Silicon photovoltaic cell",
         "canonical": "/photovoltaic-cell",
     },
     "plan9.html": {
-        "title": "Plan 9 from Bell Labs",
-        "description": "Plan 9 is the distributed operating system Bell Labs developed as a research successor to UNIX, and the origin of UTF-8.",
+        "title": "Plan 9 from Bell Labs, UNIX's research successor",
+        "description": "Plan 9 is the distributed operating system Bell Labs developed as a research successor to UNIX. It introduced UTF-8, 9P, and per-process namespaces.",
         "subtitle": "A distributed operating system",
+        "headline": "Plan 9 from Bell Labs",
         "canonical": "/plan9",
         "csp_frame": "https://9p.io https://cat-v.org",
     },
     "plan9-emulator.html": {
-        "title": "Plan 9 emulator - Bell Labs",
-        "description": "Try a browser-based Plan 9 / 9front environment linked from this historical site.",
+        "title": "Plan 9 emulator in the browser, from Bell Labs",
+        "description": "Try a browser-based Plan 9 environment linked from this historical site. The emulator is a way to look at the research successor to UNIX.",
         "subtitle": "Run Plan 9 in the browser",
+        "headline": "Plan 9 emulator",
         "canonical": "/plan9-emulator",
         "extra_js": ["js/plan9-emulator.js"],
         "csp_frame": "https://cat-v.org https://9p.io",
     },
     "preservation-efforts.html": {
-        "title": "Preservation efforts - AT&T Long Lines",
-        "description": "How volunteers document remaining Long Lines towers, horns, and buildings. Do not trespass on active or private sites.",
+        "title": "Preservation of remaining AT&T Long Lines sites",
+        "description": "How volunteers document remaining Long Lines towers, horns, and buildings. Do not trespass on active or private sites; photograph from public ground.",
         "subtitle": "Documenting what is left",
+        "headline": "Preservation efforts",
         "canonical": "/preservation-efforts",
         "fragment": "preservation-efforts.html",
     },
     "repeater-stations.html": {
-        "title": "Repeater stations - AT&T Long Lines",
-        "description": "Repeater stations amplified microwave and coaxial signals so Long Lines circuits could cross the country.",
+        "title": "Repeater stations along AT&T Long Lines routes",
+        "description": "Repeater stations amplified microwave and coaxial signals so AT&T Long Lines circuits could cross the country. Many of the buildings still stand.",
         "subtitle": "Keeping the signal alive",
+        "headline": "Repeater stations",
         "canonical": "/repeater-stations",
     },
     "research-archives.html": {
-        "title": "Research archives - Bell Labs",
-        "description": "Public collections and on-site articles for Bell Labs research: BSTJ, Nobel citations, UNIX, Telstar, and patents.",
+        "title": "Bell Labs research archives and primary papers",
+        "description": "Public collections and on-site articles for Bell Labs research: the Bell System Technical Journal, Nobel citations, UNIX, Telstar, and patents.",
         "subtitle": "Papers and collections",
+        "headline": "Research archives",
         "canonical": "/research-archives",
         "fragment": "research-archives.html",
     },
     "rss-helper.html": {
-        "title": "RSS feed - AT&T Long Lines & Bell Labs",
-        "description": "How to subscribe to the RSS feed for this historical site.",
+        "title": "RSS feed of AT&T Long Lines and Bell Labs updates",
+        "description": "How to subscribe to the RSS feed for this independent historical site about AT&T Long Lines, Bell Labs inventions, and remaining field sites.",
         "subtitle": "Site updates by RSS",
+        "headline": "RSS feed",
         "canonical": "/rss-helper",
         "fragment": "rss-helper.html",
         "extra_js": ["js/rss-helper.js"],
     },
     "switching-systems.html": {
-        "title": "Switching systems - AT&T Long Lines",
-        "description": "From toll boards and crossbar to No. 4 ESS: how AT&T switched long-distance calls.",
+        "title": "AT&T Long Lines switching from toll boards to ESS",
+        "description": "From toll boards and crossbar to No. 4 ESS: how AT&T switched long-distance calls on the Long Lines network and what replaced those machines.",
         "subtitle": "The intelligence of the network",
+        "headline": "Switching systems",
         "canonical": "/switching-systems",
     },
     "technical-archives.html": {
-        "title": "Technical archives - Bell System documents",
-        "description": "Where to read the Bell System Technical Journal and other primary Long Lines and Bell Labs documents.",
+        "title": "Bell System technical archives and documents online",
+        "description": "Where to read the Bell System Technical Journal and other primary Long Lines and Bell Labs documents, plus related articles on this historical site.",
         "subtitle": "Primary sources",
+        "headline": "Technical archives",
         "canonical": "/technical-archives",
         "fragment": "technical-archives.html",
     },
     "technology.html": {
-        "title": "Technology - AT&T Long Lines & Bell Labs",
-        "description": "Overview of Long Lines transmission technology and Bell Labs inventions, with links to deeper articles.",
+        "title": "Technology behind AT&T Long Lines and Bell Labs",
+        "description": "Overview of Long Lines transmission technology and Bell Labs inventions, with links to microwave radio, L-carrier, ESS, UNIX, and the transistor.",
         "subtitle": "A closer look at the technology",
+        "headline": "Technology",
         "canonical": "/technology",
     },
     "telstar.html": {
-        "title": "Telstar - Bell Labs communications satellite",
+        "title": "Telstar 1, the Bell Labs communications satellite",
         "description": "Telstar 1, launched 10 July 1962, was the first active satellite to relay live transatlantic television. Bell Labs built it; NASA launched it.",
         "subtitle": "The 1962 communications satellite",
+        "headline": "Telstar",
         "canonical": "/telstar",
         "fragment": "telstar.html",
     },
     "timeline.html": {
-        "title": "Timeline - Bell Labs and AT&T Long Lines",
-        "description": "A chronological list of major Bell Labs inventions and Long Lines network milestones.",
+        "title": "Timeline of Bell Labs and AT&T Long Lines events",
+        "description": "A chronological list of major Bell Labs inventions and AT&T Long Lines network milestones, from the laboratory's founding through fiber optics.",
         "subtitle": "Dates and events",
+        "headline": "Timeline",
         "canonical": "/timeline",
     },
     "transistor.html": {
-        "title": "The transistor - Bell Labs",
-        "description": "The point-contact transistor was demonstrated at Bell Labs on 23 December 1947 by Bardeen, Brattain, and Shockley.",
+        "title": "The transistor, invented at Bell Labs in 1947",
+        "description": "The point-contact transistor was demonstrated at Bell Labs on 23 December 1947 by John Bardeen, Walter Brattain, and William Shockley.",
         "subtitle": "1947, Murray Hill",
+        "headline": "The transistor",
         "canonical": "/transistor",
     },
     "unix.html": {
-        "title": "UNIX - Bell Labs",
-        "description": "UNIX was developed at Bell Labs from 1969 by Ken Thompson, Dennis Ritchie, and colleagues, and rewritten in C in the early 1970s.",
+        "title": "The UNIX operating system developed at Bell Labs",
+        "description": "UNIX was developed at Bell Labs from 1969 by Ken Thompson, Dennis Ritchie, and colleagues, then rewritten in C in the early 1970s.",
         "subtitle": "The operating system from Murray Hill",
+        "headline": "UNIX",
         "canonical": "/unix",
     },
     "unix-emulator.html": {
-        "title": "UNIX emulator - Bell Labs",
-        "description": "Browser emulators for historical UNIX versions, linked from this Bell Labs historical site.",
+        "title": "A UNIX emulator in the browser, from Bell Labs",
+        "description": "Browser emulators for historical UNIX versions, linked from this Bell Labs historical site so you can try research UNIX without installing it.",
         "subtitle": "Try UNIX in the browser",
+        "headline": "UNIX emulator",
         "canonical": "/unix-emulator",
         "extra_js": ["js/unix-emulator.js"],
         "csp_frame": "https://bellard.org https://copy.sh https://www.pcjs.org https://jslinux.org",
@@ -323,6 +441,189 @@ def canonical_url(meta: dict) -> str:
     if path == "/":
         return SITE + "/"
     return SITE + path
+
+
+def hashed_asset(rel: str) -> str:
+    path = ROOT / rel.split("?")[0]
+    if not path.is_file():
+        return rel
+    digest = hashlib.md5(path.read_bytes()).hexdigest()[:10]
+    return f"{rel}?v={digest}"
+
+
+def git_date(path: Path) -> str | None:
+    try:
+        out = subprocess.check_output(
+            ["git", "log", "-1", "--format=%cs", "--", str(path)],
+            cwd=ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        return out or None
+    except (subprocess.CalledProcessError, OSError):
+        return None
+
+
+def lastmod_for(filename: str, meta: dict) -> str:
+    dates = []
+    for path in (
+        ROOT / filename,
+        CONTENT / meta["fragment"] if meta.get("fragment") else None,
+        ROOT / "css" / "site.css",
+        ROOT / "js" / "site.js",
+        Path(__file__),
+    ):
+        if path is None:
+            continue
+        stamp = git_date(path)
+        if stamp:
+            dates.append(stamp)
+        elif path.is_file():
+            dates.append(
+                datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%d")
+            )
+    dates.append(datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+    return max(dates)
+
+
+def schema_type(filename: str) -> str:
+    if filename == "index.html":
+        return "WebPage"
+    if filename in COLLECTION_PAGES:
+        return "CollectionPage"
+    if filename in ARTICLE_PAGES:
+        return "Article"
+    return "WebPage"
+
+
+def extract_h1_text(html: str) -> str | None:
+    match = re.search(r"<h1\b[^>]*>(.*?)</h1>", html, flags=re.I | re.S)
+    if not match:
+        return None
+    text = re.sub(r"<[^>]+>", "", match.group(1))
+    return unescape(text).strip() or None
+
+
+def demote_extra_h1s(html: str) -> str:
+    seen = {"n": 0}
+
+    def open_tag(match: re.Match) -> str:
+        seen["n"] += 1
+        if seen["n"] == 1:
+            return match.group(0)
+        return "<h2" + (match.group(1) or "") + ">"
+
+    html = re.sub(r"<h1(\s[^>]*)?>", open_tag, html, flags=re.I)
+    seen["n"] = 0
+
+    def close_tag(match: re.Match) -> str:
+        seen["n"] += 1
+        if seen["n"] == 1:
+            return match.group(0)
+        return "</h2>"
+
+    return re.sub(r"</h1>", close_tag, html, flags=re.I)
+
+
+def promote_first_h2(html: str) -> str | None:
+    opened = {"done": False}
+
+    def open_tag(match: re.Match) -> str:
+        if opened["done"]:
+            return match.group(0)
+        opened["done"] = True
+        return "<h1" + (match.group(1) or "") + ">"
+
+    updated = re.sub(r"<h2(\s[^>]*)?>", open_tag, html, count=1, flags=re.I)
+    if not opened["done"]:
+        return None
+    closed = {"done": False}
+
+    def close_tag(match: re.Match) -> str:
+        if closed["done"]:
+            return match.group(0)
+        closed["done"] = True
+        return "</h1>"
+
+    return re.sub(r"</h2>", close_tag, updated, count=1, flags=re.I)
+
+
+def ensure_single_h1(filename: str, meta: dict, main: str) -> str:
+    count = len(re.findall(r"<h1\b", main, flags=re.I))
+    if count > 1:
+        main = demote_extra_h1s(main)
+        count = 1
+    if count == 1:
+        return main
+    if filename in PROMOTE_H2:
+        promoted = promote_first_h2(main)
+        if promoted:
+            return promoted
+    headline = meta.get("headline") or meta["title"]
+    return f"<h1>{escape(headline)}</h1>\n" + main
+
+
+def organization_node() -> dict:
+    return {
+        "@type": "Organization",
+        "@id": ORG_ID,
+        "name": "AT&T Long Lines & Bell Labs Community",
+        "url": SITE + "/",
+        "description": (
+            "Independent historical tribute to AT&T Long Lines and Bell Telephone "
+            "Laboratories. Not affiliated with AT&T Inc. or Nokia Bell Labs."
+        ),
+        "logo": {
+            "@type": "ImageObject",
+            "url": SITE + "/img/favicon.ico",
+        },
+    }
+
+
+def website_node() -> dict:
+    home = PAGES["index.html"]
+    return {
+        "@type": "WebSite",
+        "@id": WEBSITE_ID,
+        "url": SITE + "/",
+        "name": "AT&T Long Lines & Bell Labs",
+        "description": home["description"],
+        "inLanguage": "en",
+        "publisher": {"@id": ORG_ID},
+    }
+
+
+def json_ld_for(filename: str, meta: dict, url: str, lastmod: str, headline: str) -> str:
+    page_type = schema_type(filename)
+    image = {
+        "@type": "ImageObject",
+        "url": OG_IMAGE,
+        "width": OG_IMAGE_WIDTH,
+        "height": OG_IMAGE_HEIGHT,
+    }
+    page = {
+        "@type": page_type,
+        "@id": url + "#webpage",
+        "url": url,
+        "name": meta["title"],
+        "headline": headline,
+        "description": meta["description"],
+        "inLanguage": "en",
+        "isPartOf": {"@id": WEBSITE_ID},
+        "dateModified": lastmod,
+        "image": image,
+        "publisher": {"@id": ORG_ID},
+    }
+    if page_type == "Article":
+        page["author"] = {"@id": ORG_ID}
+        page["mainEntityOfPage"] = url
+    graph: list[dict] = [organization_node()]
+    if filename == "index.html":
+        graph.append(website_node())
+    graph.append(page)
+    payload = {"@context": "https://schema.org", "@graph": graph}
+    dumped = json.dumps(payload, ensure_ascii=True, indent=2)
+    return f'    <script type="application/ld+json">\n{dumped}\n    </script>'
 
 
 def extract_main(html: str) -> str:
@@ -340,6 +641,38 @@ def extract_main(html: str) -> str:
     return text.strip()
 
 
+def image_size(path: Path) -> tuple[int | None, int | None]:
+    try:
+        from PIL import Image
+
+        with Image.open(path) as im:
+            return int(im.size[0]), int(im.size[1])
+    except Exception:
+        pass
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None, None
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data[:2] == b"\xff\xd8":
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                break
+            marker = data[i + 1]
+            if marker in (0xC0, 0xC1, 0xC2, 0xC3):
+                height = int.from_bytes(data[i + 5 : i + 7], "big")
+                width = int.from_bytes(data[i + 7 : i + 9], "big")
+                return width, height
+            if marker in (0xD8, 0xD9) or marker == 0x01:
+                i += 2
+                continue
+            length = int.from_bytes(data[i + 2 : i + 4], "big")
+            i += 2 + length
+    return None, None
+
+
 def lookup_image(src: str) -> dict | None:
     src = src.strip()
     src = REMAP_SRC.get(src, src)
@@ -347,17 +680,25 @@ def lookup_image(src: str) -> dict | None:
         return None
     info = MANIFEST.get(src)
     if info:
-        return info
+        return dict(info)
     path = ROOT / src
-    if path.is_file():
-        return {"src": src, "webp": None, "width": None, "height": None}
-    return None
+    if not path.is_file():
+        return None
+    webp_path = path.with_suffix(".webp")
+    webp = str(webp_path.relative_to(ROOT)).replace("\\", "/") if webp_path.is_file() else None
+    width, height = image_size(path)
+    return {"src": src, "webp": webp, "width": width, "height": height}
 
 
 def picture_tag(info: dict, alt: str, extra_attrs: str, eager: bool = False) -> str:
     attrs = []
     if extra_attrs.strip():
-        cleaned = re.sub(r'\s*(src|srcset|width|height|loading|fetchpriority)\s*=\s*("[^"]*"|\'[^\']*\')', "", extra_attrs, flags=re.I)
+        cleaned = re.sub(
+            r'\s*(src|srcset|width|height|loading|fetchpriority|decoding)\s*=\s*("[^"]*"|\'[^\']*\')',
+            "",
+            extra_attrs,
+            flags=re.I,
+        )
         cleaned = re.sub(r"\s+onerror\s*=\s*(\"[^\"]*\"|'[^']*')", "", cleaned, flags=re.I)
         if cleaned.strip():
             attrs.append(cleaned.strip())
@@ -372,6 +713,7 @@ def picture_tag(info: dict, alt: str, extra_attrs: str, eager: bool = False) -> 
         attrs.append('fetchpriority="high"')
     else:
         attrs.append('loading="lazy"')
+    attrs.append('decoding="async"')
     img = "<img " + " ".join(attrs) + ">"
     webp = info.get("webp")
     if webp and (ROOT / webp).is_file():
@@ -392,7 +734,10 @@ PICTURE_WRAP = re.compile(
 
 
 def rewrite_images(html: str) -> str:
-    html = PICTURE_WRAP.sub(r"\1", html)
+    previous = None
+    while previous != html:
+        previous = html
+        html = PICTURE_WRAP.sub(r"\1", html)
     first = {"done": False}
 
     def repl(match: re.Match) -> str:
@@ -429,13 +774,14 @@ def build_gallery_main() -> str:
     for path in files:
         rel = str(path.relative_to(ROOT)).replace("\\", "/")
         info = lookup_image(rel) or {"src": rel, "webp": rel.replace(".jpg", ".webp")}
-        alt = path.stem.replace("_", " ")
+        alt = GALLERY_ALTS.get(path.stem, path.stem.replace("_", " "))
         items.append("<figure class=\"figure\">" + picture_tag(info, alt, "", eager=False) + f"<figcaption>{escape(alt)}</figcaption></figure>")
     extra = []
     for rel in ("img/ll1.jpg", "img/transistor.jpg", "img/map1.jpg"):
         info = lookup_image(rel)
         if info:
-            extra.append("<figure class=\"figure\">" + picture_tag(info, Path(rel).stem, "", eager=False) + "</figure>")
+            alt = GALLERY_ALTS.get(Path(rel).stem, Path(rel).stem)
+            extra.append("<figure class=\"figure\">" + picture_tag(info, alt, "", eager=False) + f"<figcaption>{escape(alt)}</figcaption></figure>")
     return f"""
 <section class="section">
     <h1>Gallery</h1>
@@ -559,12 +905,18 @@ def render(filename: str, meta: dict, main: str) -> str:
     title = meta["title"]
     description = meta["description"]
     subtitle = meta.get("subtitle", "Innovations in communication")
+    lastmod = lastmod_for(filename, meta)
+    headline = extract_h1_text(main) or meta.get("headline") or title
     extra_js = "\n".join(
-        f'    <script src="{src}" defer></script>' for src in meta.get("extra_js", [])
+        f'    <script src="{hashed_asset(src)}" defer></script>' for src in meta.get("extra_js", [])
     )
     robots = "noindex, nofollow" if meta.get("noindex") else "index, follow"
     body_class = meta.get("body_class", "")
     body_attr = f' class="{body_class}"' if body_class else ""
+    og_type = "article" if schema_type(filename) == "Article" else "website"
+    preload = ""
+    if filename == "index.html":
+        preload = '    <link rel="preload" as="image" href="img/map1.webp" type="image/webp">\n'
     discord = ""
     if meta.get("discord"):
         discord = """
@@ -582,21 +934,25 @@ def render(filename: str, meta: dict, main: str) -> str:
     <meta name="description" content="{escape(description, quote=True)}">
     <meta name="robots" content="{robots}">
     <link rel="canonical" href="{url}">
-    <meta property="og:type" content="website">
+    <meta property="og:type" content="{og_type}">
+    <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="AT&amp;T Long Lines &amp; Bell Labs">
     <meta property="og:title" content="{escape(title)}">
     <meta property="og:description" content="{escape(description, quote=True)}">
     <meta property="og:url" content="{url}">
     <meta property="og:image" content="{OG_IMAGE}">
+    <meta property="og:image:alt" content="Historical AT&amp;T Long Lines network map">
+    <meta property="og:image:width" content="{OG_IMAGE_WIDTH}">
+    <meta property="og:image:height" content="{OG_IMAGE_HEIGHT}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{escape(title)}">
     <meta name="twitter:description" content="{escape(description, quote=True)}">
     <meta name="twitter:image" content="{OG_IMAGE}">
+    <meta name="twitter:image:alt" content="Historical AT&amp;T Long Lines network map">
     <meta http-equiv="Content-Security-Policy" content="{csp_for(meta)}">
     <link rel="icon" href="favicon.ico" type="image/x-icon">
     <link rel="icon" href="img/favicon.ico" type="image/x-icon">
     <link rel="alternate" type="application/rss+xml" title="AT&amp;T Long Lines &amp; Bell Labs updates" href="rss.xml">
-    <link rel="stylesheet" href="css/site.css">
     <script>
         (function () {{
             try {{
@@ -612,12 +968,14 @@ def render(filename: str, meta: dict, main: str) -> str:
             }} catch (e) {{}}
         }})();
     </script>
-    <script src="js/site.js" defer></script>
+    <link rel="stylesheet" href="{hashed_asset(CSS_HREF)}">
+{preload}    <script src="{hashed_asset(JS_HREF)}" defer></script>
 {extra_js}
+{json_ld_for(filename, meta, url, lastmod, headline)}
 </head>
 <body{body_attr}>
     <header class="site-header">
-        <h1><a href="index.html">AT&amp;T Long Lines &amp; Bell Labs</a></h1>
+        <p class="site-brand"><a href="index.html">AT&amp;T Long Lines &amp; Bell Labs</a></p>
         <p class="tagline">{escape(subtitle)}</p>
     </header>
     {nav_html(filename)}
@@ -684,8 +1042,14 @@ Sitemap: {SITE}/sitemap.xml
     for name, meta in PAGES.items():
         if meta.get("noindex"):
             continue
+        loc = canonical_url(meta)
+        lastmod = lastmod_for(name, meta)
         urls.append(
-            f"  <url>\n    <loc>{escape(canonical_url(meta))}</loc>\n    <changefreq>monthly</changefreq>\n  </url>"
+            "  <url>\n"
+            f"    <loc>{escape(loc)}</loc>\n"
+            f"    <lastmod>{lastmod}</lastmod>\n"
+            "    <changefreq>monthly</changefreq>\n"
+            "  </url>"
         )
     (ROOT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -694,6 +1058,32 @@ Sitemap: {SITE}/sitemap.xml
         + "\n</urlset>\n",
         encoding="utf-8",
     )
+    llms_lines = [
+        "# AT&T Long Lines & Bell Labs",
+        "",
+        "> Independent historical site about AT&T Long Lines and Bell Telephone Laboratories. Not affiliated with AT&T Inc. or Nokia Bell Labs.",
+        "",
+        "The site documents the AT&T Long Lines long-distance plant and Bell Labs inventions with articles, photographs, timelines, and pointers to primary sources such as the Bell System Technical Journal.",
+        "",
+        "## Pages",
+        "",
+    ]
+    for name, meta in PAGES.items():
+        if meta.get("noindex"):
+            continue
+        llms_lines.append(f"- [{meta['title']}]({canonical_url(meta)}): {meta['description']}")
+    llms_lines.extend(
+        [
+            "",
+            "## Optional",
+            "",
+            f"- [RSS feed]({SITE}/rss.xml)",
+            f"- [Sitemap]({SITE}/sitemap.xml)",
+            f"- [GitHub repository](https://github.com/julerobb1/-belllabs)",
+            "",
+        ]
+    )
+    (ROOT / "llms.txt").write_text("\n".join(llms_lines), encoding="utf-8")
     (ROOT / "_redirects").write_text(
         """/l-carrier-systems /l-carrier 301
 /l-carrier-systems.html /l-carrier.html 301
@@ -706,15 +1096,22 @@ Sitemap: {SITE}/sitemap.xml
         """/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
+  Cache-Control: public, max-age=0, must-revalidate
 
 /img/*
   Cache-Control: public, max-age=31536000, immutable
 
 /css/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=31536000, immutable
 
 /js/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=31536000, immutable
+
+/favicon.ico
+  Cache-Control: public, max-age=31536000, immutable
+
+/img/favicon.ico
+  Cache-Control: public, max-age=31536000, immutable
 """,
         encoding="utf-8",
     )
@@ -739,7 +1136,7 @@ def patch_site_js_gallery() -> None:
     text = js_path.read_text(encoding="utf-8")
 
     def dim_for(src: str, default_w: int, default_h: int) -> tuple[int, int]:
-        info = MANIFEST.get(src) or {}
+        info = lookup_image(src) or {}
         return int(info.get("width") or default_w), int(info.get("height") or default_h)
 
     replacements = [
@@ -795,6 +1192,7 @@ def main() -> None:
                     "</ul></section>"
                 )
         main_html = rewrite_images(main_html)
+        main_html = ensure_single_h1(filename, meta, main_html)
         (ROOT / filename).write_text(render(filename, meta, main_html), encoding="utf-8")
         print("wrote", filename)
     write_redirect()

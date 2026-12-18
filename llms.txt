@@ -1,0 +1,53 @@
+# AT&T Long Lines & Bell Labs
+
+> Independent historical site about AT&T Long Lines and Bell Telephone Laboratories. Not affiliated with AT&T Inc. or Nokia Bell Labs.
+
+The site documents the AT&T Long Lines long-distance plant and Bell Labs inventions with articles, photographs, timelines, and pointers to primary sources such as the Bell System Technical Journal.
+
+## Pages
+
+- [Bell Labs inventions and AT&T Long Lines history](https://belllaboratories.net/): Independent history of AT&T Long Lines and Bell Labs: microwave radio, L-carrier, ESS, Telstar, UNIX, and the transistor.
+- [AMPS: Bell Labs analog cellular telephone system](https://belllaboratories.net/amps): AMPS was Bell Labs' analog cellular telephone system, the first U.S. commercial cellular service, opened in Chicago on 13 October 1983.
+- [Bell Labs: Bell Telephone Laboratories history](https://belllaboratories.net/bell-labs): Bell Labs, founded in 1925, was the Bell System research lab behind the transistor, UNIX, Telstar, ESS, information theory, and the CCD.
+- [Blit terminal from Bell Labs, the UNIX display](https://belllaboratories.net/blit): The Blit was a programmable bitmap graphics terminal designed at Bell Labs in the early 1980s for UNIX research systems, later known as the Jerq.
+- [Robert W. Lucky: Bell Labs adaptive equalization](https://belllaboratories.net/bob-lucky): Robert W. Lucky is the Bell Labs engineer known for adaptive equalization, which made high-speed data practical on ordinary telephone channels.
+- [Charge-coupled device (CCD) at Bell Labs, 1969](https://belllaboratories.net/ccd): The charge-coupled device was invented at Bell Labs in 1969 by Willard Boyle and George E. Smith. Their work later received a Nobel Prize in Physics.
+- [AT&T Long Lines coaxial cable L-carrier routes](https://belllaboratories.net/coaxial-cable-systems): AT&T Long Lines coaxial cable routes carried L-carrier analog telephone and television circuits underground across the United States.
+- [Contribute photographs and documents to this site](https://belllaboratories.net/contribute): How to contribute photographs of Long Lines sites, documents, or corrections to this independent historical site about Bell Labs and AT&T Long Lines.
+- [Educational resources for Bell Labs and Long Lines](https://belllaboratories.net/educational-resources): Reading paths and primary sources for Bell Labs inventions and AT&T Long Lines technology, including BSTJ papers, timelines, and remaining field sites.
+- [Electronic Switching System (ESS) at Bell Labs](https://belllaboratories.net/ess): The No. 1 ESS, first in commercial service at Succasunna, New Jersey, on 30 May 1965, brought stored-program control to Bell System switching.
+- [Gallery of AT&T Long Lines towers and stations](https://belllaboratories.net/gallery): Photographs of remaining AT&T Long Lines microwave towers, horn-reflector antennas, and equipment buildings, including community submissions.
+- [History of AT&T Long Lines, U.S. long-distance](https://belllaboratories.net/history-att-longlines): How AT&T Long Lines built the United States long-distance telephone and television network from open wire and coaxial cable to microwave and fiber.
+- [Bell Telephone Laboratories history since 1925](https://belllaboratories.net/history-bell-labs): Bell Telephone Laboratories from its founding in 1925 through corporate successors, including the transistor, UNIX, Telstar, and several Nobel Prizes.
+- [Interactive map (archived) of AT&T Long Lines](https://belllaboratories.net/im-beta): Archived beta of an interactive Long Lines map once hosted here. Current independent mapping of microwave stations is at long-lines.com.
+- [Interactive timeline - Bell Labs and Long Lines](https://belllaboratories.net/interactive-timeline): A clickable timeline of Bell Labs and AT&T Long Lines milestones from 1925 onward, covering switching, radio, satellites, and computing.
+- [Bell Labs locations and work outside the U.S.](https://belllaboratories.net/international-locations): Notes on Bell Labs and Bell System work beyond the United States, including laboratories and projects that sat outside the domestic Long Lines plant.
+- [The L-carrier coaxial systems of AT&T Long Lines](https://belllaboratories.net/l-carrier): L-carrier was the Bell System analog coaxial-cable family (L1, L3, L4, L5) that carried thousands of telephone circuits underground on Long Lines routes.
+- [Historical map of the AT&T Long Lines network](https://belllaboratories.net/llmap-int): A static reference to the historical AT&T Long Lines microwave and coaxial network, with links to independent maps of remaining stations.
+- [AT&T Long Lines facilities, towers and stations](https://belllaboratories.net/longlines-facilities): Buildings, towers, and stations that made up the AT&T Long Lines plant, from microwave relays and coaxial huts to regional operating centers.
+- [TD-2 microwave radio relay on AT&T Long Lines](https://belllaboratories.net/microwave-relay): AT&T Long Lines microwave radio, including the TD-2 4 GHz system and the 1951 transcontinental route that carried telephone and television.
+- [Microwave towers and horns of AT&T Long Lines](https://belllaboratories.net/microwave-relay-towers): Horn-reflector antennas, tower spacing, and equipment buildings of the AT&T Long Lines microwave network that once spanned the United States.
+- [A museum project for Bell Labs and Long Lines](https://belllaboratories.net/museum-project): Early planning for a museum dedicated to Bell Labs inventions and AT&T Long Lines hardware, documents, and the people who built the network.
+- [AT&T Network Operations Center, Bedminster NJ](https://belllaboratories.net/noc): The AT&T Network Operations Center at Bedminster, New Jersey, watched the long-distance network from 1977 onward, including the remaining Long Lines plant.
+- [Bell Labs and the optical maser, later the laser](https://belllaboratories.net/optical-maser): Bell Labs' role in the optical maser: the Townes and Schawlow proposal that led to the laser, and later work on light in communications.
+- [Silicon photovoltaic cell invented at Bell Labs](https://belllaboratories.net/photovoltaic-cell): The practical silicon solar cell demonstrated at Bell Labs in 1954 by Daryl Chapin, Calvin Fuller, and Gerald Pearson, the first useful photovoltaic cell.
+- [Plan 9 from Bell Labs, UNIX's research successor](https://belllaboratories.net/plan9): Plan 9 is the distributed operating system Bell Labs developed as a research successor to UNIX. It introduced UTF-8, 9P, and per-process namespaces.
+- [Plan 9 emulator in the browser, from Bell Labs](https://belllaboratories.net/plan9-emulator): Try a browser-based Plan 9 environment linked from this historical site. The emulator is a way to look at the research successor to UNIX.
+- [Preservation of remaining AT&T Long Lines sites](https://belllaboratories.net/preservation-efforts): How volunteers document remaining Long Lines towers, horns, and buildings. Do not trespass on active or private sites; photograph from public ground.
+- [Repeater stations along AT&T Long Lines routes](https://belllaboratories.net/repeater-stations): Repeater stations amplified microwave and coaxial signals so AT&T Long Lines circuits could cross the country. Many of the buildings still stand.
+- [Bell Labs research archives and primary papers](https://belllaboratories.net/research-archives): Public collections and on-site articles for Bell Labs research: the Bell System Technical Journal, Nobel citations, UNIX, Telstar, and patents.
+- [RSS feed of AT&T Long Lines and Bell Labs updates](https://belllaboratories.net/rss-helper): How to subscribe to the RSS feed for this independent historical site about AT&T Long Lines, Bell Labs inventions, and remaining field sites.
+- [AT&T Long Lines switching from toll boards to ESS](https://belllaboratories.net/switching-systems): From toll boards and crossbar to No. 4 ESS: how AT&T switched long-distance calls on the Long Lines network and what replaced those machines.
+- [Bell System technical archives and documents online](https://belllaboratories.net/technical-archives): Where to read the Bell System Technical Journal and other primary Long Lines and Bell Labs documents, plus related articles on this historical site.
+- [Technology behind AT&T Long Lines and Bell Labs](https://belllaboratories.net/technology): Overview of Long Lines transmission technology and Bell Labs inventions, with links to microwave radio, L-carrier, ESS, UNIX, and the transistor.
+- [Telstar 1, the Bell Labs communications satellite](https://belllaboratories.net/telstar): Telstar 1, launched 10 July 1962, was the first active satellite to relay live transatlantic television. Bell Labs built it; NASA launched it.
+- [Timeline of Bell Labs and AT&T Long Lines events](https://belllaboratories.net/timeline): A chronological list of major Bell Labs inventions and AT&T Long Lines network milestones, from the laboratory's founding through fiber optics.
+- [The transistor, invented at Bell Labs in 1947](https://belllaboratories.net/transistor): The point-contact transistor was demonstrated at Bell Labs on 23 December 1947 by John Bardeen, Walter Brattain, and William Shockley.
+- [The UNIX operating system developed at Bell Labs](https://belllaboratories.net/unix): UNIX was developed at Bell Labs from 1969 by Ken Thompson, Dennis Ritchie, and colleagues, then rewritten in C in the early 1970s.
+- [A UNIX emulator in the browser, from Bell Labs](https://belllaboratories.net/unix-emulator): Browser emulators for historical UNIX versions, linked from this Bell Labs historical site so you can try research UNIX without installing it.
+
+## Optional
+
+- [RSS feed](https://belllaboratories.net/rss.xml)
+- [Sitemap](https://belllaboratories.net/sitemap.xml)
+- [GitHub repository](https://github.com/julerobb1/-belllabs)
